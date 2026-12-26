@@ -3384,6 +3384,15 @@ static SQLITE_NOINLINE int viewGetColumnNames(Parse *pParse, Table *pTable){
 int sqlite3ViewGetColumnNames(Parse *pParse, Table *pTable){
   assert( pTable!=0 );
   if( !IsVirtual(pTable) && pTable->nCol>0 ) return 0;
+  if( pParse->pProcBind ){
+    /* A view cannot see the variables of a stored routine */
+    ProcBind *pSaved = pParse->pProcBind;
+    int rc;
+    pParse->pProcBind = 0;
+    rc = viewGetColumnNames(pParse, pTable);
+    pParse->pProcBind = pSaved;
+    return rc;
+  }
   return viewGetColumnNames(pParse, pTable);
 }
 #endif /* !defined(SQLITE_OMIT_VIEW) || !defined(SQLITE_OMIT_VIRTUALTABLE) */

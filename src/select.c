@@ -6438,6 +6438,7 @@ static int selectExpander(Walker *pWalker, Select *p){
   if( pWalker->eCode ){
     /* Renumber selId because it has been copied from a view */
     p->selId = ++pParse->nSelect;
+    p->selFlags |= SF_NoProcVar;
   }
   pTabList = p->pSrc;
   pEList = p->pEList;
@@ -6741,6 +6742,7 @@ static int selectExpander(Walker *pWalker, Select *p){
                     )
                 )
              || IN_RENAME_OBJECT
+             || (pParse->pProcBind!=0 && pTabList->nSrc==1)
             ){
               Expr *pLeft;
               pLeft = sqlite3Expr(db, TK_ID, zTabName);

@@ -553,7 +553,7 @@ LIBOBJS0 = alter.o analyze.o attach.o auth.o \
          pager.o parse.o pcache.o pcache1.o pragma.o prepare.o printf.o \
          random.o resolve.o rowset.o rtree.o \
          sqlite3session.o select.o sqlite3rbu.o status.o stmt.o \
-         table.o threads.o tokenize.o treeview.o trigger.o \
+         table.o threads.o tokenize.o treeview.o trigger.o proc.o \
          update.o upsert.o utf.o util.o vacuum.o \
          vdbe.o vdbeapi.o vdbeaux.o vdbeblob.o vdbemem.o vdbesort.o \
          vdbetrace.o vdbevtab.o vtab.o \
@@ -658,6 +658,7 @@ SRC = \
   $(TOP)/src/tokenize.c \
   $(TOP)/src/treeview.c \
   $(TOP)/src/trigger.c \
+  $(TOP)/src/proc.c \
   $(TOP)/src/utf.c \
   $(TOP)/src/update.c \
   $(TOP)/src/upsert.c \
@@ -1376,6 +1377,9 @@ treeview.o:	$(TOP)/src/treeview.c $(DEPS_OBJ_COMMON)
 
 trigger.o:	$(TOP)/src/trigger.c $(DEPS_OBJ_COMMON)
 	$(T.cc.sqlite) -c $(TOP)/src/trigger.c
+
+proc.o:	$(TOP)/src/proc.c $(DEPS_OBJ_COMMON)
+	$(T.cc.sqlite) -c $(TOP)/src/proc.c
 
 update.o:	$(TOP)/src/update.c $(DEPS_OBJ_COMMON)
 	$(T.cc.sqlite) -c $(TOP)/src/update.c

@@ -1298,7 +1298,7 @@ LIBOBJS0 = vdbe.lo parse.lo alter.lo analyze.lo attach.lo auth.lo \
          pager.lo pcache.lo pcache1.lo pragma.lo prepare.lo printf.lo \
          random.lo resolve.lo rowset.lo rtree.lo \
          sqlite3session.lo select.lo sqlite3rbu.lo status.lo stmt.lo \
-         table.lo threads.lo tokenize.lo treeview.lo trigger.lo \
+         table.lo threads.lo tokenize.lo treeview.lo trigger.lo proc.lo \
          update.lo upsert.lo util.lo vacuum.lo \
          vdbeapi.lo vdbeaux.lo vdbeblob.lo vdbemem.lo vdbesort.lo \
          vdbetrace.lo vdbevtab.lo wal.lo walker.lo where.lo wherecode.lo \
@@ -1400,6 +1400,7 @@ SRC01 = \
   $(TOP)\src\tokenize.c \
   $(TOP)\src\treeview.c \
   $(TOP)\src\trigger.c \
+  $(TOP)\src\proc.c \
   $(TOP)\src\utf.c \
   $(TOP)\src\update.c \
   $(TOP)\src\upsert.c \
@@ -2225,6 +2226,9 @@ treeview.lo:	$(TOP)\src\treeview.c $(HDR)
 
 trigger.lo:	$(TOP)\src\trigger.c $(HDR)
 	$(LTCOMPILE) $(CORE_COMPILE_OPTS) -c $(TOP)\src\trigger.c
+
+proc.lo:	$(TOP)\src\proc.c $(HDR)
+	$(LTCOMPILE) $(CORE_COMPILE_OPTS) -c $(TOP)\src\proc.c
 
 update.lo:	$(TOP)\src\update.c $(HDR)
 	$(LTCOMPILE) $(CORE_COMPILE_OPTS) -c $(TOP)\src\update.c

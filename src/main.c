@@ -1318,6 +1318,9 @@ static int sqlite3Close(sqlite3 *db, int forceZombie){
   */
   sqlite3VtabRollback(db);
 
+  /* Finalize the statements that belong to stored routines */
+  sqlite3ProcClose(db);
+
   /* Legacy behavior (sqlite3_close() behavior) is to return
   ** SQLITE_BUSY if the connection can not be closed immediately.
   */

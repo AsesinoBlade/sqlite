@@ -1424,6 +1424,8 @@ typedef struct OnOrUsing OnOrUsing;
 typedef struct Parse Parse;
 typedef struct ParseCleanup ParseCleanup;
 typedef struct PreUpdate PreUpdate;
+typedef struct ProcBind ProcBind;
+typedef struct ProcDb ProcDb;
 typedef struct PrintfArguments PrintfArguments;
 typedef struct RCStr RCStr;
 typedef struct RenameToken RenameToken;
@@ -1868,6 +1870,9 @@ struct sqlite3 {
   i64 nDeferredImmCons;         /* Net deferred immediate constraints */
   int *pnBytesFreed;            /* If not NULL, increment this in DbFree() */
   DbClientData *pDbData;        /* sqlite3_set_clientdata() content */
+  ProcDb *pProc;                /* Stored routines.  See proc.c */
+  ProcBind *pProcBind;          /* Passed on to the next sqlite3_prepare() */
+  int nProcFunc;                /* Number of stored functions registered */
   u64 nSpill;                   /* TEMP content spilled to disk */
 #ifdef SQLITE_ENABLE_UNLOCK_NOTIFY
   /* The following variables are all protected by the STATIC_MAIN
@@ -3664,6 +3669,8 @@ struct NameContext {
 #define NC_FromDDL   0x040000 /* SQL text comes from sqlite_schema */
 #define NC_NoSelect  0x080000 /* Do not descend into sub-selects */
 #define NC_Where     0x100000 /* Processing WHERE clause of a SELECT */
+#define NC_NoProcVar 0x200000 /* Routine variables are not visible */
+#define NC_ColFirst  0x400000 /* Columns hide routine variables */
 #define NC_OrderAgg 0x8000000 /* Has an aggregate other than count/min/max */
 
 /*
@@ -3754,14 +3761,14 @@ struct Select {
 #define SF_MinMaxAgg     0x0001000 /* Aggregate containing min() or max() */
 #define SF_Recursive     0x0002000 /* The recursive part of a recursive CTE */
 #define SF_FixedLimit    0x0004000 /* nSelectRow set by a constant LIMIT */
-/*                       0x0008000 // available for reuse */
+#define SF_ColFirst      0x0008000 /* Columns hide routine variables */
 #define SF_Converted     0x0010000 /* By convertCompoundSelectToSubquery() */
 #define SF_IncludeHidden 0x0020000 /* Include hidden columns in output */
 #define SF_ComplexResult 0x0040000 /* Result contains subquery or function */
 #define SF_WhereBegin    0x0080000 /* Really a WhereBegin() call.  Debug Only */
 #define SF_WinRewrite    0x0100000 /* Window function rewrite accomplished */
 #define SF_View          0x0200000 /* SELECT statement is a view */
-/*                       0x0400000 // available for reuse */
+#define SF_NoProcVar     0x0400000 /* From a view: no routine variables */
 #define SF_UFSrcCheck    0x0800000 /* Check pSrc as required by UPDATE...FROM */
 #define SF_PushDown      0x1000000 /* Modified by WHERE-clause push-down opt */
 #define SF_MultiPart     0x2000000 /* Has multiple incompatible PARTITIONs */
@@ -4066,6 +4073,7 @@ struct Parse {
 #endif
   Parse *pToplevel;    /* Parse structure for main program (or NULL) */
   Table *pTriggerTab;  /* Table triggers are being coded for */
+  ProcBind *pProcBind; /* Variables, if this is SQL in a stored routine */
   TriggerPrg *pTriggerPrg;  /* Linked list of coded triggers */
   ParseCleanup *pCleanup;   /* List of cleanup operations to run after parse */
   Trigger *pTrigCoded;      /* Trigger whose sub-program is being coded */
@@ -5138,6 +5146,18 @@ void sqlite3DequoteNumber(Parse*, Expr*);
 void sqlite3TokenInit(Token*,char*);
 int sqlite3KeywordCode(const unsigned char*, int);
 int sqlite3RunParser(Parse*, const char*);
+int sqlite3ProcStatement(Parse*, const char*, const char**);
+void sqlite3ProcCall(Parse*, Token*, Token*, ExprList*);
+void sqlite3ProcSyntaxError(Parse*);
+void sqlite3ProcBindReset(ProcBind*);
+int sqlite3ProcResolveVar(Parse*, const char*, const char*, Expr*);
+int sqlite3ProcHasVar(Parse*, const char*);
+FuncDef *sqlite3ProcFindFunction(Parse*, const char*, int, FuncDef*);
+int sqlite3ProcIsStored(const FuncDef*);
+void sqlite3ProcClose(sqlite3*);
+const char *sqlite3ProcEnd(const char*);
+int sqlite3ProcExec(Vdbe*, int, Mem*, int, const char*, Mem*, char**);
+int sqlite3ProcRow(Mem*, Mem**);
 void sqlite3FinishCoding(Parse*);
 int sqlite3GetTempReg(Parse*);
 void sqlite3ReleaseTempReg(Parse*,int);

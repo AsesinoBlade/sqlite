@@ -139,6 +139,7 @@ int sqlite3UpsertAnalyzeTarget(
   memset(&sNC, 0, sizeof(sNC));
   sNC.pParse = pParse;
   sNC.pSrcList = pTabList;
+  sNC.ncFlags = NC_ColFirst;
   for(; pUpsert && pUpsert->pUpsertTarget;
         pUpsert=pUpsert->pNextUpsert, nClause++){
     rc = sqlite3ResolveExprListNames(&sNC, pUpsert->pUpsertTarget);

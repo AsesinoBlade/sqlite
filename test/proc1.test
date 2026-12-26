@@ -1,0 +1,720 @@
+# Tests for stored procedures and stored functions (src/proc.c).
+#
+set testdir [file dirname $argv0]
+source $testdir/tester.tcl
+source $testdir/malloc_common.tcl
+set testprefix proc1
+
+# Run a CALL and return all of its result sets as a list of lists
+proc callall {sql {db db}} {
+  set res [list [$db eval $sql]]
+  while 1 {
+    set n 0
+    set r [list]
+    $db eval {NEXT RESULT} v { incr n; foreach c $v(*) { lappend r $v($c) } }
+    if {$n==0} break
+    lappend res $r
+  }
+  set res
+}
+
+#-------------------------------------------------------------------------
+# Basics
+do_execsql_test 1.0 {
+  CREATE TABLE t1(id INTEGER PRIMARY KEY, a TEXT, b INT);
+  INSERT INTO t1 VALUES(1,'one',10),(2,'two',20),(3,'three',30);
+}
+do_execsql_test 1.1 {
+  CREATE PROCEDURE p1(x INT) BEGIN SELECT x+1 AS y; END;
+  CALL p1(4);
+} {5}
+do_execsql_test 1.2 {
+  CREATE PROCEDURE p2(IN x INT, OUT dbl INT, INOUT acc INT)
+  BEGIN SET dbl = x*2, acc = acc + x; END;
+  CALL p2(5, NULL, 100);
+} {10 105}
+do_catchsql_test 1.3 { CALL nosuch(1) } {1 {no such procedure: nosuch}}
+do_catchsql_test 1.4 { CALL p1(1,2) } {1 {p1() takes 1 arguments but got 2 (procedure p1, line 1)}}
+do_catchsql_test 1.5 { CALL p1() } {1 {missing argument "x" for p1() (procedure p1, line 1)}}
+do_catchsql_test 1.6 { CREATE PROCEDURE P1() SELECT 1; } {1 {procedure P1 already exists}}
+do_execsql_test 1.7 {
+  CREATE PROCEDURE IF NOT EXISTS p1() SELECT 99;
+  CALL p1(1);
+  CREATE OR REPLACE PROCEDURE p1() SELECT 99;
+  CALL p1;
+} {2 99}
+do_execsql_test 1.8 { DROP PROCEDURE p1; DROP PROCEDURE IF EXISTS p1; }
+do_catchsql_test 1.9 { DROP PROCEDURE p1 } {1 {no such procedure: p1}}
+do_execsql_test 1.10 {
+  CREATE PROCEDURE types(a INTEGER, b TEXT, c DECIMAL(10,2) DEFAULT '1.5', d)
+    SELECT typeof(a), typeof(b), typeof(c), typeof(d);
+  CALL types('12', 34, '7', x'00');
+} {integer text integer blob}
+do_execsql_test 1.11 {
+  CREATE TABLE call(call); INSERT INTO call VALUES('kw'); SELECT call FROM call;
+  DROP TABLE call;
+} {kw}
+do_test 1.12 {
+  set STMT [sqlite3_prepare_v2 db "CALL p2(?1, 0, ?2)" -1 TAIL]
+  set res {}
+  foreach {x y} {1 2 30 40} {
+    sqlite3_bind_int $STMT 1 $x
+    sqlite3_bind_int $STMT 2 $y
+    lappend res [sqlite3_step $STMT] [sqlite3_column_count $STMT] \
+       [sqlite3_column_name $STMT 0] [sqlite3_column_int $STMT 0] \
+       [sqlite3_column_int $STMT 1]
+    lappend res [sqlite3_step $STMT]
+    sqlite3_reset $STMT
+  }
+  sqlite3_finalize $STMT
+  set res
+} {SQLITE_ROW 2 dbl 2 3 SQLITE_DONE SQLITE_ROW 2 dbl 60 70 SQLITE_DONE}
+do_test 1.13 {
+  execsql {CREATE PROCEDURE many() BEGIN
+    SELECT 1 AS a; SELECT 2 AS b, 3 AS c; SELECT 4 WHERE 0; SELECT 5; END;}
+  execsql {CALL many; NEXT RESULT; NEXT RESULT; NEXT RESULT; NEXT RESULT;}
+} {1 2 3 5}
+do_execsql_test 1.14 {
+  -- a comment first
+  /* and another */ CREATE PROCEDURE "odd name"() -- ; END;
+  BEGIN -- it's ; fine
+    SELECT 'END; BEGIN' /* ; */ ;
+  END;
+  CALL "odd name"();
+} {{END; BEGIN}}
+
+#-------------------------------------------------------------------------
+# Control flow
+do_execsql_test 2.1 {
+  CREATE PROCEDURE sign2(n INT) BEGIN
+    IF n<0 THEN SELECT 'neg'; ELSEIF n=0 THEN SELECT 'zero';
+    ELSEIF n<10 THEN SELECT 'small'; ELSE SELECT 'big'; SELECT 'x'; END IF;
+  END;
+  CALL sign2(-1); CALL sign2(0); CALL sign2(5); CALL sign2(50);
+  CALL sign2(NULL);
+} {neg zero small big big}
+do_execsql_test 2.2 {
+  CREATE PROCEDURE lp(n INT) BEGIN
+    DECLARE i, s INT DEFAULT 0;
+    WHILE i<n DO SET i = i+1; SET s = s+i; END WHILE;
+    REPEAT SET s = s+1; SET i = i-1; UNTIL i<=0 END REPEAT;
+    outer1: LOOP
+      SET i = i+1;
+      WHILE 1 DO
+        IF i<5 THEN ITERATE outer1; END IF;
+        LEAVE outer1;
+      END WHILE;
+    END LOOP outer1;
+    SELECT s, i;
+  END;
+  CALL lp(10);
+} {65 5}
+do_execsql_test 2.3 {
+  CREATE PROCEDURE cs(v) BEGIN
+    CASE v WHEN 1 THEN SELECT 'one'; WHEN 'x' THEN SELECT 'ex';
+      ELSE SELECT CASE WHEN v IS NULL THEN 'null' ELSE 'other' END; END CASE;
+    CASE WHEN v=1 THEN SELECT 'again'; ELSE BEGIN END; END CASE;
+  END;
+  CALL cs(1); NEXT RESULT; CALL cs('x'); CALL cs(NULL); CALL cs(9);
+} {one again ex null other}
+do_catchsql_test 2.4 {
+  CREATE PROCEDURE cs2(v) CASE v WHEN 1 THEN SELECT 1; END CASE;
+  CALL cs2(2);
+} {1 {no WHEN matched and CASE has no ELSE (procedure cs2, line 1)}}
+do_catchsql_test 2.5 {
+  CREATE PROCEDURE blk() a: BEGIN DECLARE x INT; SET a.x = 1; END a;
+} {1 {undeclared variable: a (line 1)}}
+do_execsql_test 2.6 {
+  CREATE PROCEDURE blk2() a: BEGIN
+    DECLARE x INT DEFAULT 1;
+    b: BEGIN DECLARE x INT DEFAULT 2;
+       SELECT a.x, x, b.x; IF 1 THEN LEAVE b; END IF; SELECT 'bad'; END b;
+    SELECT x;
+    RETURN;
+    SELECT 'bad';
+  END a;
+}
+do_test 2.7 { callall {CALL blk2} } {{1 2 2} 1}
+
+#-------------------------------------------------------------------------
+# Name resolution of variables
+do_execsql_test 3.1 {
+  CREATE PROCEDURE nr(id INT, lim INT) BEGIN
+    SELECT a FROM t1 WHERE t1.id = nr.id;
+    SELECT * FROM t1 LIMIT lim;
+    SELECT t1.id FROM t1 ORDER BY t1.id DESC LIMIT lim OFFSET 1;
+    SELECT value FROM json_each(json_array(lim, lim+1));
+    WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<lim)
+      SELECT group_concat(n) FROM c;
+    SELECT count(*), lim FROM t1 GROUP BY b%lim;
+  END;
+}
+do_test 3.2 { callall {CALL nr(2,2)} } \
+  {two {1 one 10 2 two 20} {2 1} {2 3} 1,2 {3 2}}
+do_catchsql_test 3.3 {
+  CREATE PROCEDURE amb(id INT) SELECT a FROM t1 WHERE id = id;
+  CALL amb(1);
+} {1 {"id" is both a column and a variable - qualify it with the table or routine name (procedure amb, line 1)}}
+do_execsql_test 3.4 {
+  CREATE TABLE t2(id INTEGER PRIMARY KEY, a TEXT UNIQUE, b INT);
+  CREATE PROCEDURE ups(id INT, a TEXT, b INT) BEGIN
+    INSERT INTO t2(id,a,b) VALUES(id,a,b)
+      ON CONFLICT(id) DO UPDATE SET a=excluded.a, b=t2.b+excluded.b
+      RETURNING id, a, b;
+  END;
+  CALL ups(1,'x',5); CALL ups(1,'y',6); SELECT * FROM t2;
+} {1 x 5 1 y 11 1 y 11}
+do_execsql_test 3.5 {
+  CREATE VIEW v1 AS SELECT id AS n, (SELECT a FROM t1 AS q WHERE q.id=t1.id) AS a
+                    FROM t1 WHERE b>10;
+  CREATE PROCEDURE vw(id INT, b INT) SELECT * FROM v1 WHERE n=id;
+  CALL vw(2, 0);
+} {2 two}
+do_catchsql_test 3.6 {
+  CREATE PROCEDURE und() SELECT nosuch FROM t1;
+  CALL und;
+} {1 {no such column: nosuch (procedure und, line 1)}}
+do_execsql_test 3.7 {
+  CREATE PROCEDURE ret(nm TEXT) BEGIN
+    DECLARE newid INT; DECLARE nb INT;
+    INSERT INTO t2(a,b) VALUES(nm,1) RETURNING id INTO newid;
+    UPDATE t2 SET b=b+newid WHERE t2.id=newid RETURNING b INTO nb;
+    SELECT newid, nb;
+    DELETE FROM t2 WHERE t2.id=newid;
+  END;
+  CALL ret('zz');
+} {2 3}
+do_execsql_test 3.8 {
+  CREATE PROCEDURE sub1(lim INT) SELECT (SELECT max(b) FROM t1 WHERE b<lim), 
+     EXISTS(SELECT 1 FROM t1 WHERE b=lim);
+  CALL sub1(30);
+} {20 1}
+
+#-------------------------------------------------------------------------
+# SELECT INTO, cursors, FOR loops, temp tables
+do_execsql_test 4.1 {
+  CREATE PROCEDURE si(n INT) BEGIN
+    DECLARE v, w TEXT DEFAULT 'unset';
+    SELECT a, b INTO v, w FROM t1 WHERE t1.id=n;
+    SELECT v, w;
+  END;
+  CALL si(1); CALL si(77);
+} {one 10 unset unset}
+do_catchsql_test 4.2 {
+  CREATE PROCEDURE si2() BEGIN DECLARE v; SELECT a FROM t1 INTO v; END;
+  CALL si2;
+} {1 {INTO got more than one row (procedure si2, line 1)}}
+do_catchsql_test 4.3 {
+  CREATE PROCEDURE si3() BEGIN DECLARE v; SELECT a,b INTO v FROM t1 LIMIT 1; END;
+  CALL si3;
+} {1 {2 columns but 1 variables (procedure si3, line 1)}}
+do_execsql_test 4.4 {
+  CREATE PROCEDURE cur1() BEGIN
+    DECLARE i, tot INT DEFAULT 0;
+    DECLARE nm TEXT;
+    DECLARE fin INT DEFAULT 0;
+    DECLARE c CURSOR FOR SELECT id, a FROM t1 WHERE id>tot ORDER BY id;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET fin = 1;
+    OPEN c;
+    FETCH NEXT FROM c INTO i, nm;
+    WHILE NOT fin DO SET tot = tot+i; FETCH c INTO i, nm; END WHILE;
+    CLOSE c;
+    OPEN c; SET fin = 0; FETCH c INTO i, nm; SELECT tot, fin;
+  END;
+  CALL cur1;
+} {6 1}
+do_catchsql_test 4.5 {
+  CREATE PROCEDURE cur2() BEGIN DECLARE x; DECLARE c CURSOR FOR SELECT 1;
+    FETCH c INTO x; END;
+  CALL cur2;
+} {1 {cursor c is not open (procedure cur2, line 2)}}
+# A FOR loop does not see the changes that its body makes
+do_execsql_test 4.6 {
+  CREATE TABLE h(x INT); CREATE INDEX hx ON h(x);
+  INSERT INTO h VALUES(1),(2),(3);
+  CREATE PROCEDURE hal() BEGIN
+    FOR r AS SELECT rowid AS rid, x FROM h ORDER BY x DO
+      UPDATE h SET x=h.x+10 WHERE rowid=rid;
+      INSERT INTO h VALUES(100);
+    END FOR;
+  END;
+  CALL hal; SELECT x FROM h ORDER BY x;
+} {11 12 13 100 100 100}
+do_execsql_test 4.7 {
+  CREATE PROCEDURE tmp(n INT) BEGIN
+    DECLARE c INT;
+    DROP TABLE IF EXISTS wk;
+    CREATE TEMP TABLE wk(k INTEGER PRIMARY KEY, v TEXT);
+    CREATE INDEX temp.wkv ON wk(v);
+    INSERT INTO wk(v) SELECT a FROM t1 WHERE id<=n;
+    UPDATE wk SET v=v||'!' WHERE k=1;
+    DELETE FROM wk WHERE k=2;
+    SELECT count(*) INTO c FROM wk;
+    FOR r AS SELECT * FROM wk DO SET c = c*10 + r.k; END FOR;
+    SELECT c, group_concat(v) FROM wk;
+    DROP TABLE wk;
+  END;
+  CALL tmp(3); CALL tmp(1); CALL tmp(3);
+} {213 one!,three 11 one! 213 one!,three}
+# The columns of the FOR loop can be different each time
+do_test 4.8 {
+  execsql {
+    CREATE PROCEDURE shape(n INT) BEGIN
+      DECLARE q TEXT DEFAULT 'var';
+      CREATE TEMP TABLE IF NOT EXISTS sh AS SELECT 1 AS z;
+      IF n=1 THEN DROP TABLE sh; CREATE TEMP TABLE sh AS SELECT 'col' AS q; END IF;
+      IF n=2 THEN DROP TABLE sh; CREATE TEMP TABLE sh AS SELECT 5 AS z; END IF;
+      FOR r AS SELECT * FROM sh DO SELECT q; END FOR;
+    END;
+  }
+  list [callall {CALL shape(2)}] [callall {CALL shape(1)}] \
+       [callall {CALL shape(2)}]
+} {var col var}
+# DROP of a table that is used by an argument
+do_execsql_test 4.9 {
+  CREATE TABLE dd(x); INSERT INTO dd VALUES(42);
+  CREATE PROCEDURE dropdd(v) BEGIN DROP TABLE dd; SELECT v; END;
+  CALL dropdd((SELECT x FROM dd));
+  SELECT count(*) FROM sqlite_schema WHERE name='dd';
+} {42 0}
+
+#-------------------------------------------------------------------------
+# Handlers
+do_execsql_test 5.0 { CREATE TABLE log(m TEXT); CREATE TABLE u(x INTEGER PRIMARY KEY); }
+do_execsql_test 5.1 {
+  CREATE PROCEDURE h1() BEGIN
+    DECLARE n INT DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR 1555, SQLSTATE '99999' SET n = n+1;
+    INSERT INTO u VALUES(1);
+    IF 1 THEN
+      INSERT INTO u VALUES(1);      -- fails, goes on inside of the IF
+      INSERT INTO u VALUES(2);
+    END IF;
+    INSERT INTO u VALUES(2);
+    SELECT n;
+  END;
+  CALL h1; SELECT x FROM u;
+} {2 1 2}
+do_execsql_test 5.2 {
+  DELETE FROM u;
+  CREATE PROCEDURE h2(kind TEXT) BEGIN
+    BEGIN
+      DECLARE EXIT HANDLER FOR SQLSTATE '45000' INSERT INTO log VALUES('exit '||SQLERRM);
+      DECLARE UNDO HANDLER FOR SQLEXCEPTION
+         INSERT INTO log VALUES('undo '||SQLSTATE||' '||SQLCODE||' '||SQLERRM);
+      INSERT INTO u VALUES(5);
+      IF kind='sig' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='mine '||kind; END IF;
+      INSERT INTO u VALUES(5);
+      INSERT INTO log VALUES('not reached');
+    END;
+    INSERT INTO log VALUES('after');
+  END;
+  CALL h2('sig'); SELECT m, (SELECT count(*) FROM u) FROM log; DELETE FROM log; DELETE FROM u;
+  CALL h2('dup'); SELECT m, (SELECT count(*) FROM u) FROM log; DELETE FROM log;
+} {{exit mine sig} 1 after 1 {undo 23505 1555 UNIQUE constraint failed: u.x} 0 after 0}
+do_test 5.3 {
+  execsql {
+    CREATE PROCEDURE thrower(n INT) BEGIN
+      INSERT INTO u VALUES(n);
+      SIGNAL SQLSTATE '45001' SET MESSAGE_TEXT = printf('no %d', n);
+    END;
+    CREATE PROCEDURE rs() BEGIN
+      DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN
+        INSERT INTO log VALUES('lost');
+        RESIGNAL SET MESSAGE_TEXT = 'again: '||SQLERRM;
+      END;
+      CALL thrower(3);
+    END;
+  }
+  list [catchsql {CALL rs}] [execsql {SELECT count(*) FROM u; SELECT count(*) FROM log}]
+} {{1 {again: no 3}} {0 0}}
+do_execsql_test 5.4 {
+  CREATE PROCEDURE catcher() BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLSTATE '45001' INSERT INTO log VALUES(SQLERRM);
+    INSERT INTO u VALUES(1);
+    CALL thrower(3);       -- its INSERT is undone
+    INSERT INTO u VALUES(2);
+  END;
+  CALL catcher; SELECT x FROM u; SELECT m FROM log;
+} {1 2 {no 3}}
+do_test 5.5 {
+  execsql {DELETE FROM u; DELETE FROM log;
+    CREATE PROCEDURE cond() BEGIN
+      DECLARE too_big CONDITION FOR SQLSTATE '45999';
+      DECLARE EXIT HANDLER FOR too_big SELECT 'handled';
+      SIGNAL too_big;
+    END;}
+  execsql {CALL cond}
+} {handled}
+do_catchsql_test 5.6 {
+  CREATE PROCEDURE uncaught() BEGIN
+    INSERT INTO u VALUES(1);
+
+    INSERT INTO u VALUES(1);
+  END;
+  CALL uncaught;
+} {1 {UNIQUE constraint failed: u.x (procedure uncaught, line 4)}}
+do_execsql_test 5.7 { SELECT count(*) FROM u } 0
+do_test 5.8 {
+  catchsql {CALL uncaught}
+  sqlite3_extended_errcode db
+} {SQLITE_CONSTRAINT_PRIMARYKEY}
+do_execsql_test 5.9 {
+  -- An error in a handler goes to the outer block
+  CREATE PROCEDURE nest() BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION SELECT 'outer', SQLERRM;
+    BEGIN
+      DECLARE CONTINUE HANDLER FOR SQLEXCEPTION INSERT INTO u VALUES(1),(1);
+      SIGNAL SQLSTATE '45000';
+      SELECT 'bad';
+    END;
+  END;
+  CALL nest;
+} {outer {UNIQUE constraint failed: u.x}}
+
+#-------------------------------------------------------------------------
+# Savepoints and transactions
+do_execsql_test 6.1 {
+  DELETE FROM u;
+  CREATE PROCEDURE sp() BEGIN
+    INSERT INTO u VALUES(1);
+    SAVEPOINT s1;
+    INSERT INTO u VALUES(2);
+    SAVEPOINT s2;
+    INSERT INTO u VALUES(3);
+    ROLLBACK TO s2;
+    INSERT INTO u VALUES(4);
+    RELEASE SAVEPOINT s2;
+    ROLLBACK TO SAVEPOINT s1;
+    INSERT INTO u VALUES(5);
+  END;
+  CALL sp; SELECT x FROM u;
+} {1 5}
+do_catchsql_test 6.2 {
+  CREATE PROCEDURE sp2() BEGIN SAVEPOINT a; RELEASE a; ROLLBACK TO a; END;
+  CALL sp2;
+} {1 {no such savepoint: a (procedure sp2, line 1)}}
+do_test 6.3 {
+  execsql {DELETE FROM u; BEGIN; INSERT INTO u VALUES(10);}
+  set r [catchsql {CALL uncaught}]
+  lappend r [sqlite3_get_autocommit db]
+  execsql {INSERT INTO u VALUES(11); COMMIT; SELECT x FROM u} 
+} {10 11}
+do_test 6.4 {
+  execsql {DELETE FROM u; BEGIN; CALL sp; SAVEPOINT zz; INSERT INTO u VALUES(6);
+           CREATE PROCEDURE inner1() INSERT INTO u VALUES(7); CALL inner1;}
+  execsql {ROLLBACK TO zz}
+  set r [catchsql {CALL inner1}]
+  execsql {COMMIT}
+  concat $r [execsql {SELECT x FROM u}]
+} {1 {no such procedure: inner1} 1 5}
+do_test 6.5 {
+  execsql {DELETE FROM u; 
+    CREATE PROCEDURE orrb() BEGIN
+      DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SELECT 'never';
+      INSERT INTO u VALUES(1); INSERT OR ROLLBACK INTO u VALUES(1);
+    END;
+    BEGIN; INSERT INTO u VALUES(50);}
+  set r [catchsql {CALL orrb}]
+  lappend r [sqlite3_get_autocommit db] [execsql {SELECT count(*) FROM u}]
+} {1 {UNIQUE constraint failed: u.x (procedure orrb, line 3)} 1 0}
+do_test 6.6 {
+  foreach s {BEGIN COMMIT ROLLBACK VACUUM {PRAGMA foreign_keys} {ATTACH 'x' AS y}} {
+    lappend r6 [lindex [catchsql "CREATE PROCEDURE bad() BEGIN $s; END;"] 0]
+  }
+  set r6
+} {1 1 1 1 1 1}
+do_execsql_test 6.7 {
+  PRAGMA foreign_keys=ON;
+  CREATE TABLE par(p INTEGER PRIMARY KEY);
+  CREATE TABLE chi(c REFERENCES par(p) DEFERRABLE INITIALLY DEFERRED);
+  CREATE PROCEDURE fk(late INT) BEGIN
+    INSERT INTO chi VALUES(1);
+    IF late THEN INSERT INTO par VALUES(1); END IF;
+  END;
+  CALL fk(1);
+  DELETE FROM chi; DELETE FROM par;
+}
+do_catchsql_test 6.8 { CALL fk(0) } {1 {FOREIGN KEY constraint failed}}
+do_execsql_test 6.9 { SELECT count(*) FROM chi; PRAGMA foreign_keys=OFF; } 0
+# DDL that is undone
+do_execsql_test 6.10 {
+  CREATE PROCEDURE ddl() BEGIN
+    DECLARE UNDO HANDLER FOR SQLEXCEPTION SELECT 'undone';
+    CREATE TABLE newtab(x); INSERT INTO newtab VALUES(1);
+    INSERT INTO newtab SELECT x+1 FROM newtab;
+    SIGNAL SQLSTATE '45000';
+  END;
+  CALL ddl;
+  SELECT count(*) FROM sqlite_schema WHERE name='newtab';
+  PRAGMA integrity_check;
+} {undone 0 ok}
+
+# A read-only procedure takes no write lock.  One that writes waits for it.
+do_test 6.11 {
+  execsql { CREATE PROCEDURE ro() BEGIN CREATE TEMP TABLE zq(x);
+     INSERT INTO zq SELECT id FROM t1; SELECT count(*) FROM zq; DROP TABLE zq; END; 
+     CREATE PROCEDURE rw2() CALL hal; }
+  sqlite3 db2 test.db
+  db2 eval {BEGIN IMMEDIATE; INSERT INTO log VALUES('db2')}
+  set ::nbusy 0
+  proc busy {n} { incr ::nbusy; if {$n==3} { db2 eval COMMIT }; return 0 }
+  db busy busy
+  list [catchsql {CALL ro}] $::nbusy [catchsql {CALL rw2}] $::nbusy
+} {{0 3} 0 {0 {}} 4}
+do_test 6.12 { db busy {}; db2 close } {}
+
+#-------------------------------------------------------------------------
+# Functions
+do_execsql_test 7.1 {
+  CREATE FUNCTION fib(n INT) RETURNS INT DETERMINISTIC BEGIN
+    IF n<2 THEN RETURN n; END IF;
+    RETURN fib(n-1)+fib(n-2);
+  END;
+  SELECT fib(id+5) FROM t1;
+} {8 13 21}
+do_execsql_test 7.2 {
+  CREATE FUNCTION nm(k INT, d TEXT DEFAULT '?') RETURNS TEXT BEGIN
+    DECLARE r TEXT; SELECT a INTO r FROM t1 WHERE id=k; RETURN coalesce(r,d); END;
+  SELECT nm(1), nm(9), nm(9,'none');
+  SELECT id FROM t1 WHERE nm(id)='two';
+  CREATE VIEW v2 AS SELECT nm(id) AS z FROM t1;
+  SELECT z FROM v2 ORDER BY 1;
+} {one ? none 2 one three two}
+do_catchsql_test 7.3 { SELECT nm() } {1 {wrong number of arguments to function nm()}}
+do_catchsql_test 7.4 { SELECT nosuchfn(1) } {1 {no such function: nosuchfn}}
+do_catchsql_test 7.5 {
+  CREATE FUNCTION w() RETURNS INT BEGIN INSERT INTO u VALUES(1); RETURN 1; END;
+} {1 {a function cannot modify the database (line 1)}}
+do_catchsql_test 7.6 { CREATE FUNCTION abs(x) RETURNS INT RETURN 1; } \
+  {1 {there is already a built-in or application-defined function named abs}}
+do_catchsql_test 7.7 {
+  CREATE FUNCTION nr2() RETURNS INT BEGIN DECLARE x; END; SELECT nr2();
+} {1 {function nr2 ended without RETURN (function nr2, line 1)}}
+do_catchsql_test 7.8 { CREATE INDEX ix ON t1(fib(id)) } \
+  {1 {stored functions prohibited in index expressions}}
+do_catchsql_test 7.9 { CREATE TABLE ck(x CHECK(fib(x)>0)) } \
+  {1 {stored functions prohibited in CHECK constraints}}
+do_execsql_test 7.10 {
+  CREATE TRIGGER tr AFTER INSERT ON h BEGIN INSERT INTO log VALUES(nm(new.x)); END;
+  DELETE FROM log; INSERT INTO h VALUES(3); SELECT m FROM log; DROP TRIGGER tr;
+} {three}
+do_test 7.11 {
+  execsql {CREATE OR REPLACE FUNCTION nm(k INT) RETURNS TEXT RETURN 'v'||k;}
+  execsql {SELECT nm(1); DROP FUNCTION nm;}
+} {v1}
+do_catchsql_test 7.12 { SELECT nm(1) } {1 {no such function: nm}}
+do_catchsql_test 7.13 { SELECT z FROM v2 } {1 {no such function: nm}}
+do_execsql_test 7.14 { DROP VIEW v2; }
+do_catchsql_test 7.15 {
+  CREATE FUNCTION inf(n INT) RETURNS INT RETURN inf(n+1);
+  SELECT inf(1);
+} {1 {routine calls nested too deep (function inf, line 1)}}
+do_catchsql_test 7.16 {
+  CREATE PROCEDURE infp() CALL infp;
+  CALL infp;
+} {1 {routine calls nested too deep (procedure infp, line 1)}}
+do_catchsql_test 7.17 {
+  CREATE FUNCTION fe() RETURNS INT BEGIN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='boom'; END;
+  SELECT fe();
+} {1 boom}
+
+#-------------------------------------------------------------------------
+# Syntax errors
+foreach {tn body msg} {
+  1 {BEGIN SELEC 1; END}        {near "SELEC": syntax error: expected a statement (line 1)}
+  2 "BEGIN\n SELECT 1 1; END"   {near "1": syntax error (line 2)}
+  3 {BEGIN SET x = 1; END}      {undeclared variable: x (line 1)}
+  4 {BEGIN IF 1 SELECT 1; END IF; END} {near ";": syntax error: expected THEN (line 1)}
+  5 {BEGIN SELECT 1 END}        {incomplete routine body: expected ";" (line 1)}
+  6 {BEGIN DECLARE x INT; DECLARE x INT; END} {duplicate variable: x (line 1)}
+  7 {BEGIN LEAVE q; END}        {LEAVE with no matching label: q (line 1)}
+  8 {BEGIN SELECT ?1; END}      {bind parameter "?1" is not allowed in a routine (line 1)}
+  9 {BEGIN SELECT 1; DECLARE x INT; END} {DECLARE must come first in a BEGIN block (line 1)}
+ 10 {BEGIN WHILE 1 DO SELECT 1; END LOOP; END} {near "LOOP": syntax error: expected WHILE (line 1)}
+ 11 {BEGIN DECLARE rowid INT; END} {reserved name used for a variable: rowid (line 1)}
+ 12 {BEGIN SET = 3; END} {near "=": syntax error: expected a name (line 1)}
+ 13 {BEGIN DECLARE x; SET x = 1+; END} {near ")": syntax error (line 1)}
+ 14 {BEGIN RESIGNAL; END} {RESIGNAL outside of a handler (line 1)}
+} {
+  do_catchsql_test 8.$tn "CREATE PROCEDURE bad() $body;" [list 1 $msg]
+}
+do_catchsql_test 8.20 { CREATE PROCEDURE bad() BEGIN SELECT 1; } \
+  {1 {incomplete routine body: expected END (line 1)}}
+do_catchsql_test 8.22 { CREATE PROCEDURE bad() BEGIN SELECT "x; END; } \
+  {1 {unrecognized token: ""x; END; " (line 1)}}
+do_catchsql_test 8.23 { DROP PROCEDURE "x } {1 {near ""x ": syntax error: expected a name (line 1)}}
+do_test 8.21 {
+  set r {}
+  foreach s {
+    {CREATE PROCEDURE p() BEGIN SELECT 1; END;}
+    {CREATE PROCEDURE p() BEGIN SELECT 1;}
+    {CREATE OR REPLACE TEMP PROCEDURE p() BEGIN IF a THEN SELECT 1; END IF;}
+    {CREATE OR REPLACE PROCEDURE p() BEGIN IF a THEN SELECT 1; END IF; END;}
+    {CREATE FUNCTION f() RETURNS INT RETURN CASE WHEN 1 THEN 2 END;}
+    {CREATE PROCEDURE p() l: LOOP SELECT if(1,2,3); END LOOP;}
+    {CREATE PROCEDURE p() l: LOOP SELECT 1;}
+    {CREATE PROCEDURE IF NOT EXISTS p() SELECT 1;}
+    {SELECT 1; CREATE PROCEDURE p() BEGIN SELECT ';';}
+    {SELECT 1; CREATE PROCEDURE p() BEGIN SELECT ';'; END; SELECT 2;}
+    {CREATE PROCEDURE p() BEGIN SELECT 1; END}
+    {CREATE TABLE procedure(x);}
+  } { lappend r [db complete $s] }
+  set r
+} {1 0 0 1 1 1 0 1 0 1 0 1}
+
+#-------------------------------------------------------------------------
+# The catalog: rollback, other connections, TEMP, ATTACH, DELETE of a row
+do_test 9.1 {
+  execsql {CREATE PROCEDURE cat() SELECT 'v1'; CALL cat}
+  execsql {BEGIN; CREATE OR REPLACE PROCEDURE cat() SELECT 'v2'}
+  set r [execsql {CALL cat}]
+  execsql ROLLBACK
+  lappend r [execsql {CALL cat}]
+  sqlite3 db2 test.db
+  db2 eval {CREATE OR REPLACE PROCEDURE cat() SELECT 'v3'}
+  lappend r [execsql {CALL cat}]
+  db2 eval {DROP PROCEDURE cat}
+  lappend r [catchsql {CALL cat}]
+  db2 close
+  set r
+} {v2 v1 v3 {1 {no such procedure: cat}}}
+do_test 9.2 {
+  forcedelete test2.db
+  execsql {
+    ATTACH 'test2.db' AS aux;
+    CREATE PROCEDURE aux.pa() SELECT 'aux';
+    CREATE TEMP PROCEDURE pt() SELECT 'temp';
+    CREATE PROCEDURE pt() SELECT 'main';
+    CALL pa; CALL aux.pa; CALL pt; CALL main.pt;
+    DROP PROCEDURE pt; CALL pt; DROP PROCEDURE aux.pa;
+  }
+} {aux aux temp main main}
+do_test 9.3 { execsql {DETACH aux}; catchsql {CALL pa} } {1 {no such procedure: pa}}
+do_execsql_test 9.4 {
+  VACUUM; CALL p2(1,0,1); SELECT count(*)>10 FROM main.sys_routines WHERE kind='procedure';
+} {2 2 1}
+do_test 9.5 {
+  # Cached statements must neither be visible nor stop a close
+  set n 0
+  for {set s [sqlite3_next_stmt db 0]} {$s!=""} {set s [sqlite3_next_stmt db $s]} {
+    if {[string match {SELECT sql FROM*sys_routines*} [sqlite3_sql $s]]} {incr n}
+  }
+  set DB [sqlite3_connection_pointer db]
+  list $n
+} {0}
+
+#-------------------------------------------------------------------------
+# Large result sets go to a temp file.  All types survive.
+load_static_extension db series
+do_execsql_test 10.1 {
+  CREATE PROCEDURE big(n INT) SELECT value AS i, value*0.5 AS r,
+      printf('%.*c', value%700, 'x') AS t, zeroblob(value%5) AS b, NULL AS z
+    FROM generate_series(1,n);
+}
+do_test 10.2 {
+  set n 0; set sum 0; set bad 0
+  db eval {CALL big(20000)} {
+    incr n; incr sum $i
+    if {$r!=$i*0.5 || [string length $t]!=($i%700?$i%700:1)
+         || [string length $b]!=$i%5 || $z ne ""} {incr bad}
+  }
+  list $n $sum $bad
+} {20000 200010000 0}
+do_execsql_test 10.3 {
+  CREATE PROCEDURE bigloop(n INT) BEGIN
+    DECLARE s INT DEFAULT 0;
+    FOR r AS SELECT value AS v, printf('%.200c','y') AS pad FROM generate_series(1,n)
+    DO SET s = s + v + length(pad); END FOR;
+    SELECT s;
+  END;
+  CALL bigloop(10000);
+} {52005000}
+
+#-------------------------------------------------------------------------
+# Interrupt and progress handler stop a loop
+do_test 11.1 {
+  execsql {CREATE PROCEDURE forever() BEGIN
+     DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+     LOOP BEGIN END; END LOOP; END;
+    CREATE PROCEDURE forever2() BEGIN DECLARE i INT DEFAULT 0;
+     WHILE 1 DO SET i=i+1; END WHILE; END;}
+  proc prog {} { incr ::np; expr {$::np>1000} }
+  set ::np 0; db progress 10 prog
+  set r [catchsql {CALL forever}]
+  set ::np 0
+  lappend r {*}[catchsql {CALL forever2}]
+  db progress 0 {}
+  set r
+} {1 {interrupted (procedure forever, line 3)} 1 {interrupted (procedure forever2, line 2)}}
+
+# Functions that are SQLITE_DIRECTONLY cannot be used in a routine
+do_test 12.1 {
+  db function donly -directonly {list ok}
+  execsql {CREATE PROCEDURE dir() SELECT donly();}
+  catchsql {CALL dir}
+} {1 {unsafe use of donly() (procedure dir, line 1)}}
+
+# UTF-16 database
+do_test 13.1 {
+  sqlite3 db2 :memory:
+  db2 eval {PRAGMA encoding='UTF-16le';
+    CREATE TABLE z(a TEXT);
+    CREATE FUNCTION g(s TEXT) RETURNS TEXT RETURN upper(s)||'é';
+    CREATE PROCEDURE q(s TEXT, OUT o TEXT) BEGIN
+      INSERT INTO z VALUES(s||'ü');
+      FOR r AS SELECT a FROM z DO SET o = g(r.a); END FOR;
+      SELECT a FROM z;
+    END;}
+  callall {CALL q('añb', '')} db2
+} {añbü AñBüé}
+do_test 13.2 { db2 close } {}
+
+#-------------------------------------------------------------------------
+# Out of memory
+foreach {tn sql} {
+  1 {CREATE PROCEDURE oo(a INT) BEGIN DECLARE x INT DEFAULT 3; IF a THEN
+        SET x = a; END IF; INSERT INTO t1 VALUES(NULL,'oom',x); END;}
+  2 {CALL tmp(3)}
+  3 {CALL catcher}
+  4 {SELECT fib(5)}
+  5 {CALL p2(1,2,3)}
+  6 {CALL sp}
+} {
+  faultsim_delete_and_reopen
+  execsql {
+    CREATE TABLE t1(id INTEGER PRIMARY KEY, a TEXT, b INT);
+    INSERT INTO t1 VALUES(1,'one',10),(2,'two',20),(3,'three',30);
+    CREATE TABLE u(x INTEGER PRIMARY KEY); CREATE TABLE log(m);
+    CREATE FUNCTION fib(n INT) RETURNS INT DETERMINISTIC BEGIN
+      IF n<2 THEN RETURN n; END IF; RETURN fib(n-1)+fib(n-2); END;
+    CREATE PROCEDURE p2(IN x INT, OUT dbl INT, INOUT acc INT)
+      BEGIN SET dbl = x*2, acc = acc + x; END;
+    CREATE PROCEDURE tmp(n INT) BEGIN
+      CREATE TEMP TABLE wk(k INTEGER PRIMARY KEY, v TEXT);
+      INSERT INTO wk(v) SELECT a FROM t1 WHERE id<=n;
+      FOR r AS SELECT * FROM wk DO UPDATE wk SET v=r.v||r.k WHERE k=r.k; END FOR;
+      SELECT * FROM wk; DROP TABLE wk; END;
+    CREATE PROCEDURE thrower(n INT) BEGIN INSERT INTO u VALUES(n);
+      SIGNAL SQLSTATE '45001' SET MESSAGE_TEXT = printf('no %d', n); END;
+    CREATE PROCEDURE catcher() BEGIN
+      DECLARE UNDO HANDLER FOR SQLSTATE '45001' INSERT INTO log VALUES(SQLERRM);
+      INSERT INTO u VALUES(1); CALL thrower(3); END;
+    CREATE PROCEDURE sp() BEGIN INSERT INTO u VALUES(1); SAVEPOINT s1;
+      INSERT INTO u VALUES(2); ROLLBACK TO s1; END;
+  }
+  faultsim_save_and_close
+  set ::oomsql $sql
+  do_faultsim_test 14.$tn -faults oom* -prep {
+    faultsim_restore_and_reopen
+  } -body {
+    execsql $::oomsql
+    set {} {}
+  } -test {
+    faultsim_test_result {0 {}}
+    db eval {PRAGMA integrity_check}
+  }
+}
+
+finish_test

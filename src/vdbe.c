@@ -1865,6 +1865,64 @@ case OP_ResultRow: {
   goto vdbe_return;
 }
 
+/* Opcode: ProcExec P1 P2 P3 P4 P5
+**
+** Run a stored procedure (P1==0), or the CREATE or DROP of a routine
+** (P1==1 or 2), or get the next result set (P1==3).  See proc.c.
+**
+** The P5 arguments of the procedure are in registers P2 and following.
+** P4 names the routine.  The result set, if there is one, goes into
+** register P3, where OP_ProcRow finds it.
+*/
+case OP_ProcExec: {
+  char *zErr = 0;
+  int ii;
+  for(ii=0; ii<pOp->p5; ii++){
+    rc = sqlite3VdbeMemMakeWriteable(&aMem[pOp->p2+ii]);
+    if( rc ) goto abort_due_to_error;
+  }
+  /* Subqueries in the arguments might have left cursors open.  They would
+  ** get in the way of a DROP TABLE inside of the procedure. */
+  for(ii=0; ii<p->nCursor; ii++){
+    sqlite3VdbeFreeCursor(p, p->apCsr[ii]);
+    p->apCsr[ii] = 0;
+  }
+  rc = sqlite3ProcExec(p, pOp->p1, &aMem[pOp->p2], pOp->p5, pOp->p4.z,
+                       &aMem[pOp->p3], &zErr);
+  if( rc ){
+    if( rc==SQLITE_NOMEM ){
+      sqlite3_free(zErr);
+      goto no_mem;
+    }
+    sqlite3VdbeError(p, "%s", zErr ? zErr : sqlite3ErrStr(rc));
+    sqlite3_free(zErr);
+    goto abort_due_to_error;
+  }
+  break;
+}
+
+/* Opcode: ProcRow * P2 P3 * *
+**
+** Return the next row of the result set in register P3 to the application.
+** Jump to P2 if there are no more rows.
+*/
+case OP_ProcRow: {         /* jump */
+  Mem *pRow = 0;
+  rc = sqlite3ProcRow(&aMem[pOp->p3], &pRow);
+  if( rc==SQLITE_DONE ){
+    rc = SQLITE_OK;
+    goto jump_to_p2;
+  }
+  if( rc!=SQLITE_ROW ) goto abort_due_to_error;
+  p->cacheCtr = (p->cacheCtr + 2)|1;
+  p->pResultRow = pRow;
+  if( db->mTrace & SQLITE_TRACE_ROW ){
+    db->trace.xV2(SQLITE_TRACE_ROW, db->pTraceArg, p, 0);
+  }
+  p->pc = (int)(pOp - aOp) + 1;
+  goto vdbe_return;
+}
+
 /* Opcode: Concat P1 P2 P3 * *
 ** Synopsis: r[P3]=r[P2]+r[P1]
 **

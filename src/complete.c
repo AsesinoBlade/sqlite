@@ -350,6 +350,39 @@ sqlite3_int64 sqlite3_incomplete(const char *zSql){
               }
               break;
             }
+            case 'o': case 'O':
+            case 'r': case 'R': {
+              /* CREATE OR REPLACE PROCEDURE */
+              if( state==4
+               && ((nId==2 && sqlite3StrNICmp(zSql, "or", 2)==0)
+                || (nId==7 && sqlite3StrNICmp(zSql, "replace", 7)==0))
+              ){
+                token = tkTEMP;
+              }else{
+                token = tkOTHER;
+              }
+              break;
+            }
+            case 'f': case 'F':
+            case 'p': case 'P': {
+              token = tkOTHER;
+              if( state==4
+               && ((nId==8 && sqlite3StrNICmp(zSql, "function", 8)==0)
+                || (nId==9 && sqlite3StrNICmp(zSql, "procedure", 9)==0))
+              ){
+                /* The body has semicolons and nested blocks */
+                const char *zEnd = sqlite3ProcEnd(zSql);
+                if( zEnd==0 ){
+                  state = 6;
+                  goto incomplete_finish;
+                }
+                zSql = zEnd;
+                token = tkSEMI;
+                state = 2;
+                nId = 1;
+              }
+              break;
+            }
             default: {
               token = tkOTHER;
               break;

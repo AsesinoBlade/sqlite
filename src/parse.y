@@ -43,6 +43,7 @@
 // This code runs whenever there is a syntax error
 //
 %syntax_error {
+  sqlite3ProcSyntaxError(pParse);
   UNUSED_PARAMETER(yymajor);  /* Silence some compiler warnings */
   if( TOKEN.z[0] ){
     parserSyntaxError(pParse, &TOKEN);
@@ -291,7 +292,7 @@ columnname(A) ::= nm(A) typetoken(Y). {sqlite3AddColumn(pParse,A,Y);}
   GENERATED ALWAYS
 %endif
   MATERIALIZED
-  REINDEX RENAME CTIME_KW IF
+  REINDEX RENAME CTIME_KW IF CALL
   .
 %wildcard ANY.
 
@@ -1858,6 +1859,12 @@ cmd ::= DROP TRIGGER ifexists(NOERR) fullname(X). {
   sqlite3DropTrigger(pParse,X,NOERR);
 }
 %endif  !SQLITE_OMIT_TRIGGER
+
+//////////////////////////// Stored procedures ///////////////////////////////
+// CREATE and DROP are handled by proc.c before this parser starts.
+//
+cmd ::= CALL nm(X) dbnm(Y).                    {sqlite3ProcCall(pParse,&X,&Y,0);}
+cmd ::= CALL nm(X) dbnm(Y) LP exprlist(E) RP.  {sqlite3ProcCall(pParse,&X,&Y,E);}
 
 //////////////////////// ATTACH DATABASE file AS name /////////////////////////
 %ifndef SQLITE_OMIT_ATTACH

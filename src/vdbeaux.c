@@ -807,6 +807,7 @@ int sqlite3VdbeAssertMayAbort(Vdbe *v, int mayAbort){
       && ((pOp->p1)!=SQLITE_OK && pOp->p2==OE_Abort))
      || (opcode==OP_MustBeInt && pOp->p2==0)
      || opcode==OP_TypeCheck
+     || opcode==OP_ProcExec
     ){
       hasAbort = 1;
       break;
@@ -942,6 +943,7 @@ static void resolveP2Values(Vdbe *p, int *pMaxVtabArgs){
         case OP_Checkpoint:
 #endif
         case OP_Vacuum:
+        case OP_ProcExec:
         case OP_JournalMode: {
           p->readOnly = 0;
           p->bIsReader = 1;
@@ -2962,6 +2964,10 @@ void sqlite3VdbeSetNumCols(Vdbe *p, int nResColumn){
   }
   n = nResColumn*COLNAME_N;
   p->nResColumn = p->nResAlloc = (u16)nResColumn;
+  if( n==0 ){
+    p->aColName = 0;
+    return;
+  }
   p->aColName = (Mem*)sqlite3DbMallocRawNN(db, sizeof(Mem)*n );
   if( p->aColName==0 ) return;
   initMemArray(p->aColName, n, db, MEM_Null);

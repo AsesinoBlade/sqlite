@@ -162,6 +162,7 @@ set rp2v_ops {
   OP_Checkpoint
   OP_Vacuum
   OP_JournalMode
+  OP_ProcExec
   OP_VUpdate
   OP_VFilter
   OP_Init

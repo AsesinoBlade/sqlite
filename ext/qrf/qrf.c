@@ -54,6 +54,8 @@ struct Qrf {
   sqlite3_str *pOut;          /* Accumulated output */
   int iErr;                   /* Error code */
   int nCol;                   /* Number of output columns */
+  int bStepped;               /* First sqlite3_step() is done already */
+  int rcStep;                 /* Result of that step */
   int expMode;                /* Original sqlite3_stmt_isexplain() plus 1 */
   int mxWidth;                /* Screen width */
   int mxHeight;               /* nLineLimit */
@@ -75,6 +77,17 @@ struct Qrf {
   char zFmt[24];              /* Space to hold the true integer rendering fmt */
   sqlite3_qrf_spec spec;      /* Copy of the original spec */
 };
+
+/*
+** Run sqlite3_step() on p->pStmt, unless qrfInitialize() did that already.
+*/
+static int qrfStep(Qrf *p){
+  if( p->bStepped ){
+    p->bStepped = 0;
+    return p->rcStep;
+  }
+  return sqlite3_step(p->pStmt);
+}
 
 /*
 ** Data for substitute ctype.h functions.  Used for x-platform
@@ -2159,7 +2172,7 @@ static void qrfColumnar(Qrf *p){
   qrfColData data;                        /* Columnar layout data */
   int bRTrim;                             /* Trim trailing space */
 
-  rc = sqlite3_step(p->pStmt);
+  rc = qrfStep(p);
   if( nColumn==0 ){
     return;   /* Not a query.  No results every shown. */
   }
@@ -2243,7 +2256,7 @@ static void qrfColumnar(Qrf *p){
       if( nNL ) data.bMultiRow = 1;
     }
     p->nRow++;
-    rc = sqlite3_step(p->pStmt);
+    rc = qrfStep(p);
   }
   if( p->iErr ){
     qrfColDataFree(&data);
@@ -3029,6 +3042,14 @@ static void qrfInitialize(
   }
   p->iErr = SQLITE_OK;
   p->nCol = sqlite3_column_count(p->pStmt);
+  if( p->nCol==0 && sqlite3_stmt_isexplain(p->pStmt)==0
+   && pSpec->eStyle!=QRF_STYLE_Eqp && pSpec->eStyle!=QRF_STYLE_Explain
+  ){
+    /* The columns of a CALL statement are not known until it has run */
+    p->rcStep = sqlite3_step(p->pStmt);
+    p->bStepped = 1;
+    p->nCol = sqlite3_column_count(p->pStmt);
+  }
   p->nRow = 0;
   switch( pSpec->iVersion ){
     case 0: sz = offsetof(sqlite3_qrf_spec, bRowCount);  break;
@@ -3332,7 +3353,7 @@ int sqlite3_format_query_result(
     default: {
       /* Non-columnar modes where the output can occur after each row
       ** of result is received */
-      while( qrf.iErr==SQLITE_OK && sqlite3_step(pStmt)==SQLITE_ROW ){
+      while( qrf.iErr==SQLITE_OK && qrfStep(&qrf)==SQLITE_ROW ){
         qrfOneSimpleRow(&qrf);
       }
       if( qrf.nCol>0 && qrf.nRow==0 && qrf.spec.bTitles==QRF_Always ){

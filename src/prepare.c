@@ -14,6 +14,7 @@
 ** from disk.
 */
 #include "sqliteInt.h"
+#include "vdbeInt.h"
 
 /*
 ** Fill the InitData structure with an error message that indicates
@@ -745,6 +746,12 @@ static int sqlite3Prepare(
   sParse.pOuterParse = db->pParse;
   db->pParse = &sParse;
   sParse.db = db;
+  if( db->pProcBind ){
+    /* Compiling SQL that is part of a stored routine */
+    sParse.pProcBind = db->pProcBind;
+    db->pProcBind = 0;
+    sqlite3ProcBindReset(sParse.pProcBind);
+  }
   if( pReprepare ){
     sParse.pReprepare = pReprepare;
     sParse.explain = sqlite3_stmt_isexplain((sqlite3_stmt*)pReprepare);
@@ -909,6 +916,7 @@ static int sqlite3LockAndPrepare(
 ){
   int rc;
   int cnt = 0;
+  ProcBind *pProcBind;
 
 #ifdef SQLITE_ENABLE_API_ARMOR
   if( ppStmt==0 ) return SQLITE_MISUSE_BKPT;
@@ -935,7 +943,9 @@ static int sqlite3LockAndPrepare(
   }
 #endif
   sqlite3BtreeEnterAll(db);
+  pProcBind = db->pProcBind;
   do{
+    db->pProcBind = pProcBind;
     /* Make multiple attempts to compile the SQL, until it either succeeds
     ** or encounters a permanent error.  A schema problem after one schema
     ** reset is considered a permanent error. */
@@ -975,6 +985,10 @@ int sqlite3Reprepare(Vdbe *p){
   u8 prepFlags;
 
   assert( sqlite3_mutex_held(sqlite3VdbeDb(p)->mutex) );
+  if( p->bProcStmt ){
+    /* Statements of stored routines are recompiled by proc.c */
+    return SQLITE_SCHEMA;
+  }
   zSql = sqlite3_sql((sqlite3_stmt *)p);
   assert( zSql!=0 );  /* Reprepare only called for prepare_v2() statements */
   db = sqlite3VdbeDb(p);

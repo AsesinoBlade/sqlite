@@ -641,7 +641,14 @@ int sqlite3RunParser(Parse *pParse, const char *zSql){
   assert( pParse->pVList==0 );
   pParentParse = db->pParse;
   db->pParse = pParse;
-  while( 1 ){
+  if( db->init.busy==0
+   && pParse->nested==0
+   && pParse->eParseMode==PARSE_MODE_NORMAL
+   && pParse->pProcBind==0
+   && sqlite3ProcStatement(pParse, zSql, &zSql)
+  ){
+    /* This was a CREATE PROCEDURE or similar.  All done. */
+  }else while( 1 ){
     if( zSql[0]==' ' && AtomicLoad(&db->u1.isInterrupted)==0 ){
       /* A single space is common. Skip it here to avoid unnecessary work. */
       zSql++;
@@ -709,6 +716,7 @@ int sqlite3RunParser(Parse *pParse, const char *zSql){
         x.z = zSql;
         x.n = (u32)n;
         sqlite3ErrorMsg(pParse, "unrecognized token: \"%T\"", &x);
+        sqlite3ProcSyntaxError(pParse);
         break;
       }
     }

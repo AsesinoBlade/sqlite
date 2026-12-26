@@ -730,6 +730,28 @@ static int lookupName(
   }while( pNC );
 
 
+  /* Variables of a stored routine.  A name that is both a column and a
+  ** variable is an error, rather than a silent choice of one of them.  In
+  ** RETURNING and ON CONFLICT it is always the column. */
+  if( pParse->pProcBind!=0
+   && zDb==0
+   && (pTopNC->ncFlags & (NC_NoProcVar|NC_SelfRef|NC_IsDDL))==0
+  ){
+    if( cnt==0 ){
+      if( sqlite3ProcResolveVar(pParse, zTab, zCol, pExpr) ) return WRC_Prune;
+    }else if( zTab==0
+           && (pTopNC->ncFlags & (NC_UBaseReg|NC_ColFirst))==0
+           && sqlite3ProcHasVar(pParse, zCol)
+    ){
+      sqlite3ErrorMsg(pParse, "\"%s\" is both a column and a variable - "
+          "qualify it with the table or routine name", zCol);
+      sqlite3RecordErrorOffsetOfExpr(pParse->db, pExpr);
+      sqlite3ExprListDelete(db, pFJMatch);
+      pTopNC->nNcErr++;
+      return WRC_Abort;
+    }
+  }
+
   /*
   ** If X and Y are NULL (in other words if only the column name Z is
   ** supplied) and the value of Z is enclosed in double-quotes, then
@@ -1229,9 +1251,21 @@ static int resolveExprStep(Walker *pWalker, Expr *pExpr){
       if( pNC->ncFlags & NC_FromDDL ) ExprSetProperty(pExpr, EP_FromDDL);
 
       pDef = sqlite3FindFunction(pParse->db, zId, n, enc, 0);
+      if( (pDef==0 || sqlite3ProcIsStored(pDef)) && !IN_RENAME_OBJECT ){
+        pDef = sqlite3ProcFindFunction(pParse, zId, n, pDef);
+        if( pDef==0 && pParse->nErr ){
+          pNC->nNcErr++;
+          return WRC_Abort;
+        }
+        if( pDef && sqlite3ProcIsStored(pDef) ){
+          sqlite3ResolveNotValid(pParse, pNC, "stored functions",
+                                 NC_SelfRef, 0, pExpr);
+        }
+      }
       if( pDef==0 ){
         pDef = sqlite3FindFunction(pParse->db, zId, -2, enc, 0);
-        if( pDef==0 ){
+        if( pDef==0 || sqlite3ProcIsStored(pDef) ){
+          pDef = 0;
           no_such_func = 1;
         }else{
           wrong_num_args = 1;
@@ -2018,6 +2052,7 @@ static int resolveSelectStep(Walker *pWalker, Select *p){
     memset(&sNC, 0, sizeof(sNC));
     sNC.pParse = pParse;
     sNC.pWinSelect = p;
+    if( p->selFlags & SF_NoProcVar ) sNC.ncFlags = NC_NoProcVar;
     if( sqlite3ResolveExprNames(&sNC, p->pLimit) ){
       return WRC_Abort;
     }
@@ -2079,6 +2114,8 @@ static int resolveSelectStep(Walker *pWalker, Select *p){
     ** resolve the result-set expression list.
     */
     sNC.ncFlags = NC_AllowAgg|NC_AllowWin;
+    if( p->selFlags & SF_NoProcVar ) sNC.ncFlags |= NC_NoProcVar;
+    if( p->selFlags & SF_ColFirst ) sNC.ncFlags |= NC_ColFirst;
     sNC.pSrcList = p->pSrc;
     sNC.pNext = pOuterNC;
  

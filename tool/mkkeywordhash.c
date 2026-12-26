@@ -192,6 +192,7 @@ static Keyword aKeywordTable[] = {
   { "BEGIN",            "TK_BEGIN",        ALWAYS,           1      },
   { "BETWEEN",          "TK_BETWEEN",      ALWAYS,           5      },
   { "BY",               "TK_BY",           ALWAYS,           10     },
+  { "CALL",             "TK_CALL",         ALWAYS,           1      },
   { "CASCADE",          "TK_CASCADE",      FKEY,             1      },
   { "CASE",             "TK_CASE",         ALWAYS,           5      },
   { "CAST",             "TK_CAST",         CAST,             5      },

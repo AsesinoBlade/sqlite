@@ -455,6 +455,7 @@ set flist {
    select.c
    table.c
    trigger.c
+   proc.c
    update.c
    upsert.c
    vacuum.c

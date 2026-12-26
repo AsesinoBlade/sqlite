@@ -2231,6 +2231,10 @@ sqlite3_stmt *sqlite3_next_stmt(sqlite3 *pDb, sqlite3_stmt *pStmt){
   }else{
     pNext = (sqlite3_stmt*)((Vdbe*)pStmt)->pVNext;
   }
+  while( pNext && ((Vdbe*)pNext)->bProcStmt ){
+    /* Do not let the application finalize statements of stored routines */
+    pNext = (sqlite3_stmt*)((Vdbe*)pNext)->pVNext;
+  }
   sqlite3_mutex_leave(pDb->mutex);
   return pNext;
 }
