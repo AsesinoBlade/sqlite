@@ -323,6 +323,14 @@ SQLITE3LIB = sqlite3.lib
 !ENDIF
 !ENDIF
 
+# The directory that receives a copy of the header, import library and DLL
+# each time the DLL is linked, for building DB Browser for SQLite.  Use
+# "BROWSER_DIR=" on the NMAKE command line to skip the copy.
+#
+!IFNDEF BROWSER_DIR
+BROWSER_DIR = $(TOP)\..\sqlite-for-browser
+!ENDIF
+
 # This is the name to use for the SQLite shell executable (EXE).
 #
 !IFNDEF SQLITE3EXE
@@ -1872,6 +1880,12 @@ tclextension-verify: sqlite3.h
 
 $(SQLITE3DLL):	$(LIBOBJ) $(LIBRESOBJS) $(CORE_LINK_DEP)
 	$(LD) $(LDFLAGS) $(LTLINKOPTS) $(LTLIBPATHS) /DLL $(CORE_LINK_OPTS) /OUT:$@ $(LIBOBJ) $(LIBRESOBJS) $(LTLIBS) $(TLIBS)
+!IF "$(BROWSER_DIR)"!=""
+	if not exist "$(BROWSER_DIR)" mkdir "$(BROWSER_DIR)"
+	copy /Y $(SQLITE3H) "$(BROWSER_DIR)\$(SQLITE3H)"
+	copy /Y $(SQLITE3LIB) "$(BROWSER_DIR)\$(SQLITE3LIB)"
+	copy /Y $(SQLITE3DLL) "$(BROWSER_DIR)\$(SQLITE3DLL)"
+!ENDIF
 
 # <<block2>>
 sqlite3.def:	libsqlite3.lib $(JIM_TCLSH)

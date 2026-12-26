@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{6B1D3C52-8E0F-4A57-9C3E-2F7A91D05B64}</ProjectGuid>
+    <Keyword>MakeFileProj</Keyword>
+    <ProjectName>sqlite</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Configuration)\</IntDir>
+    <NMakeBuildCommandLine>call "$(ProjectDir)build.cmd" $(Configuration) build "$(VCInstallDir)Auxiliary\Build\vcvars64.bat"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>call "$(ProjectDir)build.cmd" $(Configuration) rebuild "$(VCInstallDir)Auxiliary\Build\vcvars64.bat"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>call "$(ProjectDir)build.cmd" $(Configuration) clean "$(VCInstallDir)Auxiliary\Build\vcvars64.bat"</NMakeCleanCommandLine>
+    <NMakeOutput>$(OutDir)sqlite3.exe</NMakeOutput>
+    <NMakePreprocessorDefinitions>SQLITE_OS_WIN=1;SQLITE_CORE=1;SQLITE_THREADSAFE=1;SQLITE_ENABLE_SESSION=1;SQLITE_ENABLE_PREUPDATE_HOOK=1;SQLITE_ENABLE_SNAPSHOT=1;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakePreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">SQLITE_DEBUG=1;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(OutDir);$(ProjectDir)..;$(ProjectDir)..\src;$(ProjectDir)..\ext\fts3;$(ProjectDir)..\ext\rtree;$(ProjectDir)..\ext\session;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <LocalDebuggerCommand>$(OutDir)sqlite3.exe</LocalDebuggerCommand>
+    <LocalDebuggerCommandArguments>test.db</LocalDebuggerCommandArguments>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)..</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\ext\expert\sqlite3expert.c" />
+    <ClCompile Include="..\ext\fts3\fts3.c" />
+    <ClCompile Include="..\ext\fts3\fts3_aux.c" />
+    <ClCompile Include="..\ext\fts3\fts3_expr.c" />
+    <ClCompile Include="..\ext\fts3\fts3_hash.c" />
+    <ClCompile Include="..\ext\fts3\fts3_icu.c" />
+    <ClCompile Include="..\ext\fts3\fts3_porter.c" />
+    <ClCompile Include="..\ext\fts3\fts3_snippet.c" />
+    <ClCompile Include="..\ext\fts3\fts3_tokenize_vtab.c" />
+    <ClCompile Include="..\ext\fts3\fts3_tokenizer.c" />
+    <ClCompile Include="..\ext\fts3\fts3_tokenizer1.c" />
+    <ClCompile Include="..\ext\fts3\fts3_unicode.c" />
+    <ClCompile Include="..\ext\fts3\fts3_unicode2.c" />
+    <ClCompile Include="..\ext\fts3\fts3_write.c" />
+    <ClCompile Include="..\ext\icu\icu.c" />
+    <ClCompile Include="..\ext\intck\sqlite3intck.c" />
+    <ClCompile Include="..\ext\misc\appendvfs.c" />
+    <ClCompile Include="..\ext\misc\base64.c" />
+    <ClCompile Include="..\ext\misc\base85.c" />
+    <ClCompile Include="..\ext\misc\completion.c" />
+    <ClCompile Include="..\ext\misc\decimal.c" />
+    <ClCompile Include="..\ext\misc\diskused.c" />
+    <ClCompile Include="..\ext\misc\fileio.c" />
+    <ClCompile Include="..\ext\misc\ieee754.c" />
+    <ClCompile Include="..\ext\misc\memtrace.c" />
+    <ClCompile Include="..\ext\misc\pcachetrace.c" />
+    <ClCompile Include="..\ext\misc\regexp.c" />
+    <ClCompile Include="..\ext\misc\series.c" />
+    <ClCompile Include="..\ext\misc\sha1.c" />
+    <ClCompile Include="..\ext\misc\shathree.c" />
+    <ClCompile Include="..\ext\misc\sqlar.c" />
+    <ClCompile Include="..\ext\misc\sqlite3_stdio.c" />
+    <ClCompile Include="..\ext\misc\stmt.c" />
+    <ClCompile Include="..\ext\misc\tryeval.c" />
+    <ClCompile Include="..\ext\misc\uint.c" />
+    <ClCompile Include="..\ext\misc\vfstrace.c" />
+    <ClCompile Include="..\ext\misc\zipfile.c" />
+    <ClCompile Include="..\ext\qrf\qrf.c" />
+    <ClCompile Include="..\ext\rbu\sqlite3rbu.c" />
+    <ClCompile Include="..\ext\recover\dbdata.c" />
+    <ClCompile Include="..\ext\recover\sqlite3recover.c" />
+    <ClCompile Include="..\ext\rtree\geopoly.c" />
+    <ClCompile Include="..\ext\rtree\rtree.c" />
+    <ClCompile Include="..\ext\session\sqlite3session.c" />
+    <ClCompile Include="..\src\alter.c" />
+    <ClCompile Include="..\src\analyze.c" />
+    <ClCompile Include="..\src\attach.c" />
+    <ClCompile Include="..\src\auth.c" />
+    <ClCompile Include="..\src\backup.c" />
+    <ClCompile Include="..\src\bitvec.c" />
+    <ClCompile Include="..\src\btmutex.c" />
+    <ClCompile Include="..\src\btree.c" />
+    <ClCompile Include="..\src\build.c" />
+    <ClCompile Include="..\src\callback.c" />
+    <ClCompile Include="..\src\carray.c" />
+    <ClCompile Include="..\src\complete.c" />
+    <ClCompile Include="..\src\date.c" />
+    <ClCompile Include="..\src\dbpage.c" />
+    <ClCompile Include="..\src\dbstat.c" />
+    <ClCompile Include="..\src\delete.c" />
+    <ClCompile Include="..\src\expr.c" />
+    <ClCompile Include="..\src\fault.c" />
+    <ClCompile Include="..\src\fkey.c" />
+    <ClCompile Include="..\src\func.c" />
+    <ClCompile Include="..\src\global.c" />
+    <ClCompile Include="..\src\hash.c" />
+    <ClCompile Include="..\src\insert.c" />
+    <ClCompile Include="..\src\json.c" />
+    <ClCompile Include="..\src\legacy.c" />
+    <ClCompile Include="..\src\loadext.c" />
+    <ClCompile Include="..\src\main.c" />
+    <ClCompile Include="..\src\malloc.c" />
+    <ClCompile Include="..\src\mem0.c" />
+    <ClCompile Include="..\src\mem1.c" />
+    <ClCompile Include="..\src\mem2.c" />
+    <ClCompile Include="..\src\mem3.c" />
+    <ClCompile Include="..\src\mem5.c" />
+    <ClCompile Include="..\src\memdb.c" />
+    <ClCompile Include="..\src\memjournal.c" />
+    <ClCompile Include="..\src\mutex.c" />
+    <ClCompile Include="..\src\mutex_noop.c" />
+    <ClCompile Include="..\src\mutex_unix.c" />
+    <ClCompile Include="..\src\mutex_w32.c" />
+    <ClCompile Include="..\src\notify.c" />
+    <ClCompile Include="..\src\os.c" />
+    <ClCompile Include="..\src\os_kv.c" />
+    <ClCompile Include="..\src\os_unix.c" />
+    <ClCompile Include="..\src\os_win.c" />
+    <ClCompile Include="..\src\pager.c" />
+    <ClCompile Include="..\src\pcache.c" />
+    <ClCompile Include="..\src\pcache1.c" />
+    <ClCompile Include="..\src\pragma.c" />
+    <ClCompile Include="..\src\prepare.c" />
+    <ClCompile Include="..\src\printf.c" />
+    <ClCompile Include="..\src\proc.c" />
+    <ClCompile Include="..\src\random.c" />
+    <ClCompile Include="..\src\resolve.c" />
+    <ClCompile Include="..\src\rowset.c" />
+    <ClCompile Include="..\src\select.c" />
+    <ClCompile Include="..\src\status.c" />
+    <ClCompile Include="..\src\table.c" />
+    <ClCompile Include="..\src\threads.c" />
+    <ClCompile Include="..\src\tokenize.c" />
+    <ClCompile Include="..\src\treeview.c" />
+    <ClCompile Include="..\src\trigger.c" />
+    <ClCompile Include="..\src\update.c" />
+    <ClCompile Include="..\src\upsert.c" />
+    <ClCompile Include="..\src\utf.c" />
+    <ClCompile Include="..\src\util.c" />
+    <ClCompile Include="..\src\vacuum.c" />
+    <ClCompile Include="..\src\vdbe.c" />
+    <ClCompile Include="..\src\vdbeapi.c" />
+    <ClCompile Include="..\src\vdbeaux.c" />
+    <ClCompile Include="..\src\vdbeblob.c" />
+    <ClCompile Include="..\src\vdbemem.c" />
+    <ClCompile Include="..\src\vdbesort.c" />
+    <ClCompile Include="..\src\vdbetrace.c" />
+    <ClCompile Include="..\src\vdbevtab.c" />
+    <ClCompile Include="..\src\vtab.c" />
+    <ClCompile Include="..\src\wal.c" />
+    <ClCompile Include="..\src\walker.c" />
+    <ClCompile Include="..\src\where.c" />
+    <ClCompile Include="..\src\wherecode.c" />
+    <ClCompile Include="..\src\whereexpr.c" />
+    <ClCompile Include="..\src\window.c" />
+    <ClCompile Include="..\tool\mkkeywordhash.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\ext\expert\sqlite3expert.h" />
+    <ClInclude Include="..\ext\fts3\fts3.h" />
+    <ClInclude Include="..\ext\fts3\fts3Int.h" />
+    <ClInclude Include="..\ext\fts3\fts3_hash.h" />
+    <ClInclude Include="..\ext\fts3\fts3_tokenizer.h" />
+    <ClInclude Include="..\ext\icu\sqliteicu.h" />
+    <ClInclude Include="..\ext\intck\sqlite3intck.h" />
+    <ClInclude Include="..\ext\misc\sqlite3_stdio.h" />
+    <ClInclude Include="..\ext\misc\windirent.h" />
+    <ClInclude Include="..\ext\qrf\qrf.h" />
+    <ClInclude Include="..\ext\rbu\sqlite3rbu.h" />
+    <ClInclude Include="..\ext\recover\sqlite3recover.h" />
+    <ClInclude Include="..\ext\rtree\rtree.h" />
+    <ClInclude Include="..\ext\rtree\sqlite3rtree.h" />
+    <ClInclude Include="..\ext\session\sqlite3session.h" />
+    <ClInclude Include="..\src\btree.h" />
+    <ClInclude Include="..\src\btreeInt.h" />
+    <ClInclude Include="..\src\hash.h" />
+    <ClInclude Include="..\src\hwtime.h" />
+    <ClInclude Include="..\src\msvc.h" />
+    <ClInclude Include="..\src\mutex.h" />
+    <ClInclude Include="..\src\os.h" />
+    <ClInclude Include="..\src\os_common.h" />
+    <ClInclude Include="..\src\os_setup.h" />
+    <ClInclude Include="..\src\os_win.h" />
+    <ClInclude Include="..\src\pager.h" />
+    <ClInclude Include="..\src\pcache.h" />
+    <ClInclude Include="..\src\sqlite3ext.h" />
+    <ClInclude Include="..\src\sqliteInt.h" />
+    <ClInclude Include="..\src\sqliteLimit.h" />
+    <ClInclude Include="..\src\vdbe.h" />
+    <ClInclude Include="..\src\vdbeInt.h" />
+    <ClInclude Include="..\src\vxworks.h" />
+    <ClInclude Include="..\src\wal.h" />
+    <ClInclude Include="..\src\whereInt.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Makefile.msc" />
+    <None Include="..\main.mk" />
+    <None Include="..\src\parse.y" />
+    <None Include="..\src\shell.c.in" />
+    <None Include="..\src\sqlite.h.in" />
+    <None Include="..\test\proc1.test" />
+    <None Include="..\tool\mkopcodeh.tcl" />
+    <None Include="..\tool\mksqlite3c.tcl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

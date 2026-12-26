@@ -1,0 +1,530 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Stored procedures">
+      <UniqueIdentifier>{3af253e6-5dcc-5dc3-9e2e-0a576c700ad4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SQLite core">
+      <UniqueIdentifier>{98d4d0fd-3e20-576c-91dc-0e41c5451719}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Extensions">
+      <UniqueIdentifier>{34db3f3f-e3af-57b9-a2cd-670e9184df5c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Build">
+      <UniqueIdentifier>{879fc506-f19d-53d2-9de9-b2b2f2daa7ad}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\ext\expert\sqlite3expert.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_aux.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_expr.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_hash.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_icu.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_porter.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_snippet.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_tokenize_vtab.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_tokenizer.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_tokenizer1.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_unicode.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_unicode2.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\fts3\fts3_write.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\icu\icu.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\intck\sqlite3intck.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\appendvfs.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\base64.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\base85.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\completion.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\decimal.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\diskused.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\fileio.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\ieee754.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\memtrace.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\pcachetrace.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\regexp.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\series.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\sha1.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\shathree.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\sqlar.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\sqlite3_stdio.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\stmt.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\tryeval.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\uint.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\vfstrace.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\misc\zipfile.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\qrf\qrf.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\rbu\sqlite3rbu.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\recover\dbdata.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\recover\sqlite3recover.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\rtree\geopoly.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\rtree\rtree.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ext\session\sqlite3session.c">
+      <Filter>Extensions</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\alter.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\analyze.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\attach.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\auth.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\backup.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bitvec.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\btmutex.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\btree.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\build.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\callback.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\carray.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\complete.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\date.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\dbpage.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\dbstat.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\delete.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\expr.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fault.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fkey.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\func.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\global.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\hash.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\insert.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\json.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\legacy.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\loadext.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\main.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\malloc.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mem0.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mem1.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mem2.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mem3.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mem5.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\memdb.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\memjournal.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mutex.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mutex_noop.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mutex_unix.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\mutex_w32.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\notify.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\os.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\os_kv.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\os_unix.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\os_win.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\pager.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\pcache.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\pcache1.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\pragma.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\prepare.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\printf.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\proc.c">
+      <Filter>Stored procedures</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\random.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\resolve.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\rowset.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\select.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\status.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\table.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\threads.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\tokenize.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\treeview.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\trigger.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\update.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\upsert.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utf.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\util.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vacuum.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbe.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbeapi.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbeaux.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbeblob.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbemem.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbesort.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbetrace.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vdbevtab.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\vtab.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\wal.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\walker.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\where.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\wherecode.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\whereexpr.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\window.c">
+      <Filter>SQLite core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tool\mkkeywordhash.c">
+      <Filter>Build</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\ext\expert\sqlite3expert.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\fts3\fts3.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\fts3\fts3Int.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\fts3\fts3_hash.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\fts3\fts3_tokenizer.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\icu\sqliteicu.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\intck\sqlite3intck.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\misc\sqlite3_stdio.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\misc\windirent.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\qrf\qrf.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\rbu\sqlite3rbu.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\recover\sqlite3recover.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\rtree\rtree.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\rtree\sqlite3rtree.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ext\session\sqlite3session.h">
+      <Filter>Extensions</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\btree.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\btreeInt.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\hash.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\hwtime.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\msvc.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\mutex.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\os.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\os_common.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\os_setup.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\os_win.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\pager.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\pcache.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sqlite3ext.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sqliteInt.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\sqliteLimit.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vdbe.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vdbeInt.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vxworks.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\wal.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\whereInt.h">
+      <Filter>SQLite core</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Makefile.msc">
+      <Filter>Build</Filter>
+    </None>
+    <None Include="..\main.mk">
+      <Filter>Build</Filter>
+    </None>
+    <None Include="..\src\parse.y">
+      <Filter>SQLite core</Filter>
+    </None>
+    <None Include="..\src\shell.c.in">
+      <Filter>SQLite core</Filter>
+    </None>
+    <None Include="..\src\sqlite.h.in">
+      <Filter>SQLite core</Filter>
+    </None>
+    <None Include="..\test\proc1.test">
+      <Filter>Stored procedures</Filter>
+    </None>
+    <None Include="..\tool\mkopcodeh.tcl">
+      <Filter>Build</Filter>
+    </None>
+    <None Include="..\tool\mksqlite3c.tcl">
+      <Filter>Build</Filter>
+    </None>
+  </ItemGroup>
+</Project>
