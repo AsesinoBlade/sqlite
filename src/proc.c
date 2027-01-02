@@ -1621,7 +1621,8 @@ static ProcRoutine *procParse(sqlite3 *db, const char *z, i64 n, ProcParser *p){
   static const char *const azParamStop[] = { "DEFAULT", 0 };
   static const char *const azRetStop[] = {
     "BEGIN", "RETURN", "DETERMINISTIC", "NOT", "READS", "MODIFIES",
-    "CONTAINS", "NO", "LANGUAGE", "IF", "CASE", 0
+    "CONTAINS", "NO", "LANGUAGE", "IF", "CASE", "WHILE", "LOOP", "REPEAT",
+    "FOR", 0
   };
   ProcRoutine *pR;
   ProcName *pT;
@@ -1754,6 +1755,9 @@ const char *sqlite3ProcEnd(const char *z){
   int bStart = 0;         /* At the start of a statement */
   int bEnd = 0;           /* The previous token was END */
   int bSeen = 0;          /* The body has started */
+  int bParam = 0;         /* The parameter list has ended */
+  int bHdr = 0;           /* Between the parameter list and the body */
+  int bType = 0;          /* RETURNS has been seen in the header */
   int n, t;
   z = procToken(z, zEnd, &n, &t);
   while( t!=0 ){
@@ -1768,7 +1772,10 @@ const char *sqlite3ProcEnd(const char *z){
       nParen++;
     }else if( t==TK_RP ){
       nParen--;
-      if( nParen==0 && !bSeen ) bNext = 1;
+      if( nParen==0 && !bParam ){
+        bParam = bHdr = 1;
+      }
+      bNext = nParen==0 && bHdr;
     }else if( KW("END") ){
       nDepth--;
       bNewEnd = 1;
@@ -1790,7 +1797,20 @@ const char *sqlite3ProcEnd(const char *z){
     }else if( (bStart || !bSeen) && procColon(z+n, zEnd, &zColon) ){
       zAfter = zColon;
       bNext = 1;
+    }else if( bHdr && nParen==0 ){
+      /* The return type and the options come before the body.  The body can
+      ** begin after any of them.  Any other word is the start of the body. */
+      if( KW("RETURNS") ){
+        bType = bNext = 1;
+      }else if( KW("DETERMINISTIC") || KW("NOT") || KW("READS")
+             || KW("MODIFIES") || KW("CONTAINS") || KW("NO") || KW("SQL")
+             || KW("DATA") || KW("LANGUAGE") || (bType && !KW("RETURN")) ){
+        bNext = 1;
+      }else{
+        bHdr = 0;
+      }
     }
+    if( bSeen ) bHdr = 0;
 #undef KW
     bStart = bNext;
     bEnd = bNewEnd;

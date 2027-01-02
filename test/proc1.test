@@ -136,6 +136,38 @@ do_execsql_test 2.6 {
 }
 do_test 2.7 { callall {CALL blk2} } {{1 2 2} 1}
 
+# A body that is one compound statement, straight after the return type or
+# an option.  The end of the routine must be found without BEGIN...END.
+do_execsql_test 2.10 {
+  CREATE FUNCTION bare1(n INT) RETURNS TEXT DETERMINISTIC
+    IF n<0 THEN RETURN 'neg'; ELSE RETURN 'pos'; END IF;
+  CREATE FUNCTION bare2(n INT) RETURNS TEXT
+    IF n<0 THEN RETURN 'neg'; ELSE RETURN 'pos'; END IF;
+  CREATE FUNCTION bare3(n INT) RETURNS DECIMAL(10,2) NOT DETERMINISTIC
+    READS SQL DATA CASE n WHEN 1 THEN RETURN 10; ELSE RETURN 20; END CASE;
+  SELECT bare1(-1), bare1(1), bare2(-1), bare2(1), bare3(1), bare3(2);
+} {neg pos neg pos 10 20}
+do_execsql_test 2.11 {
+  CREATE FUNCTION bare4(n INT) RETURNS INT
+    LOOP SET n = n+1; IF n>9 THEN RETURN n; END IF; END LOOP;
+  CREATE FUNCTION bare5(n INT) RETURNS INT LANGUAGE SQL
+    WHILE 1 DO SET n = n+2; IF n>9 THEN RETURN n; END IF; END WHILE;
+  CREATE FUNCTION bare6(n INT) RETURNS INT NO SQL
+    REPEAT SET n = n+3; IF n>9 THEN RETURN n; END IF; UNTIL 0 END REPEAT;
+  CREATE FUNCTION bare7() RETURNS INT
+    FOR r AS SELECT max(b) AS m FROM t1 DO RETURN r.m; END FOR;
+  CREATE FUNCTION bare8(n INT) RETURNS INT DETERMINISTIC
+    lp: LOOP SET n = n+1; IF n>9 THEN RETURN n; END IF; END LOOP lp;
+  SELECT bare4(1), bare5(1), bare6(1), bare7(), bare8(1);
+} {10 11 10 30 10}
+do_execsql_test 2.12 {
+  CREATE PROCEDURE bare9(n INT) READS SQL DATA
+    IF n THEN SELECT 'yes'; SELECT 'more'; END IF;
+  CALL bare9(1); NEXT RESULT;
+  CREATE FUNCTION bare10(n INT) RETURNS TEXT DETERMINISTIC
+    RETURN if(n>1,'many',CASE WHEN n=1 THEN 'one' END); SELECT bare10(1);
+} {yes more one}
+
 #-------------------------------------------------------------------------
 # Name resolution of variables
 do_execsql_test 3.1 {
@@ -560,9 +592,11 @@ do_test 8.21 {
     {SELECT 1; CREATE PROCEDURE p() BEGIN SELECT ';'; END; SELECT 2;}
     {CREATE PROCEDURE p() BEGIN SELECT 1; END}
     {CREATE TABLE procedure(x);}
+    {CREATE FUNCTION f() RETURNS INT DETERMINISTIC IF 1 THEN RETURN 1;}
+    {CREATE FUNCTION f() RETURNS INT LOOP RETURN 1; END LOOP;}
   } { lappend r [db complete $s] }
   set r
-} {1 0 0 1 1 1 0 1 0 1 0 1}
+} {1 0 0 1 1 1 0 1 0 1 0 1 0 1}
 
 #-------------------------------------------------------------------------
 # The catalog: rollback, other connections, TEMP, ATTACH, DELETE of a row
